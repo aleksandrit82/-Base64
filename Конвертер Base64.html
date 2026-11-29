@@ -1,0 +1,2073 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Конвертер → Base64</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* 🌤️ НЕЖНАЯ ГОЛУБАЯ СВЕТЛАЯ ТЕМА */
+    --bg: #eaf3fb;
+    --bg-gradient: linear-gradient(135deg, #eaf3fb 0%, #d6e7f5 50%, #e8f0f9 100%);
+    --surface: #ffffff;
+    --surface-2: #f4f9fd;
+    --border: #cfe0ef;
+    --border-strong: #b3cde3;
+    --text: #2d3a47;
+    --text-muted: #6b7d8f;
+    --accent: #5a8fb8;
+    --accent-hover: #4a7fa8;
+    --accent-soft: rgba(90, 143, 184, 0.12);
+    --danger: #c47070;
+    --danger-soft: rgba(196, 112, 112, 0.1);
+    --success: #5a9e82;
+    --success-soft: rgba(90, 158, 130, 0.1);
+    --warning: #c4a26b;
+    --shadow-sm: 0 1px 3px rgba(45, 58, 71, 0.06);
+    --shadow-md: 0 4px 12px rgba(45, 58, 71, 0.08);
+    --shadow-lg: 0 8px 24px rgba(45, 58, 71, 0.12);
+    --radius: 12px;
+    --radius-sm: 8px;
+    --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  [data-theme="dark"] {
+    --bg: #1a1d21;
+    --bg-gradient: linear-gradient(135deg, #1a1d21 0%, #242830 100%);
+    --surface: #242830;
+    --surface-2: #2a2f38;
+    --border: #363b44;
+    --border-strong: #4a5059;
+    --text: #e8e4dc;
+    --text-muted: #9ca3af;
+    --accent: #8fb3a3;
+    --accent-hover: #a3c4b6;
+    --accent-soft: rgba(143, 179, 163, 0.15);
+    --danger: #d89090;
+    --danger-soft: rgba(216, 144, 144, 0.12);
+    --success: #8fb3a3;
+    --success-soft: rgba(143, 179, 163, 0.12);
+    --warning: #d4b88a;
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+    --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html {
+    background: var(--bg-gradient);
+    transition: background var(--transition);
+  }
+
+  html, body {
+    font-family: Georgia, 'Times New Roman', serif;
+    color: var(--text);
+    min-height: 100vh;
+    transition: color var(--transition);
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  body {
+    background: transparent;
+    position: relative;
+    z-index: 0;
+  }
+
+  .mono {
+    font-family: 'JetBrains Mono', Consolas, Monaco, monospace;
+  }
+
+  /* ============================================
+     АНИМИРОВАННОЕ НЕБО (фон)
+     ============================================ */
+  .sky-bg {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  /* --- ☀️ СОЛНЦЕ (ярче и теплее) --- */
+  .sun {
+    position: absolute;
+    top: 8%;
+    right: 10%;
+    width: 160px;
+    height: 160px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 50%,
+      rgba(255, 240, 180, 0.95) 0%,
+      rgba(255, 220, 130, 0.75) 25%,
+      rgba(255, 200, 90, 0.45) 50%,
+      rgba(255, 180, 70, 0.2) 70%,
+      rgba(255, 180, 70, 0) 85%);
+    box-shadow:
+      0 0 80px 30px rgba(255, 220, 130, 0.5),
+      0 0 160px 60px rgba(255, 200, 100, 0.3),
+      0 0 240px 100px rgba(255, 180, 80, 0.15);
+    opacity: 0;
+    transition: opacity 1.2s ease;
+  }
+
+  [data-theme="light"] .sun {
+    opacity: 1;
+    animation: sunPulse 8s ease-in-out infinite;
+  }
+
+  @keyframes sunPulse {
+    0%, 100% {
+      transform: scale(1);
+      filter: brightness(1);
+    }
+    50% {
+      transform: scale(1.08);
+      filter: brightness(1.15);
+    }
+  }
+
+  /* --- Луна (ночь) --- */
+  .moon {
+    position: absolute;
+    top: 8%;
+    right: 10%;
+    width: 110px;
+    height: 110px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%,
+      #fdfcf5 0%,
+      #e8e4d4 50%,
+      #c9c4b0 100%);
+    box-shadow:
+      0 0 40px 10px rgba(255, 250, 220, 0.25),
+      0 0 80px 30px rgba(255, 250, 220, 0.12),
+      inset -10px -10px 30px rgba(0, 0, 0, 0.15);
+    opacity: 0;
+    transition: opacity 1.2s ease;
+  }
+
+  .moon::before, .moon::after {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(150, 140, 120, 0.25);
+    box-shadow: inset 1px 1px 3px rgba(0, 0, 0, 0.15);
+  }
+  .moon::before {
+    width: 18px; height: 18px;
+    top: 30%; left: 55%;
+  }
+  .moon::after {
+    width: 12px; height: 12px;
+    top: 55%; left: 35%;
+  }
+
+  [data-theme="dark"] .moon {
+    opacity: 1;
+    animation: moonGlow 6s ease-in-out infinite;
+  }
+
+  @keyframes moonGlow {
+    0%, 100% {
+      box-shadow:
+        0 0 40px 10px rgba(255, 250, 220, 0.25),
+        0 0 80px 30px rgba(255, 250, 220, 0.12),
+        inset -10px -10px 30px rgba(0, 0, 0, 0.15);
+    }
+    50% {
+      box-shadow:
+        0 0 50px 15px rgba(255, 250, 220, 0.35),
+        0 0 100px 40px rgba(255, 250, 220, 0.18),
+        inset -10px -10px 30px rgba(0, 0, 0, 0.15);
+    }
+  }
+
+  /* --- Облака (день) --- */
+  .cloud {
+    position: absolute;
+    background: rgba(255, 255, 255, 0.7);
+    border-radius: 50%;
+    filter: blur(2px);
+    opacity: 0;
+    transition: opacity 1.2s ease;
+    will-change: transform;
+  }
+
+  [data-theme="light"] .cloud {
+    opacity: 1;
+  }
+
+  .cloud::before, .cloud::after {
+    content: '';
+    position: absolute;
+    background: inherit;
+    border-radius: 50%;
+  }
+
+  .cloud-1 {
+    width: 120px; height: 40px;
+    top: 18%;
+    animation: cloudDrift 60s linear infinite;
+  }
+  .cloud-1::before {
+    width: 60px; height: 60px;
+    top: -25px; left: 20px;
+  }
+  .cloud-1::after {
+    width: 45px; height: 45px;
+    top: -18px; right: 20px;
+  }
+
+  .cloud-2 {
+    width: 90px; height: 30px;
+    top: 35%;
+    animation: cloudDrift 85s linear infinite;
+    animation-delay: -30s;
+  }
+  .cloud-2::before {
+    width: 45px; height: 45px;
+    top: -20px; left: 15px;
+  }
+  .cloud-2::after {
+    width: 35px; height: 35px;
+    top: -15px; right: 15px;
+  }
+
+  .cloud-3 {
+    width: 150px; height: 45px;
+    top: 55%;
+    animation: cloudDrift 100s linear infinite;
+    animation-delay: -55s;
+  }
+  .cloud-3::before {
+    width: 70px; height: 70px;
+    top: -30px; left: 25px;
+  }
+  .cloud-3::after {
+    width: 55px; height: 55px;
+    top: -22px; right: 25px;
+  }
+
+  .cloud-4 {
+    width: 80px; height: 28px;
+    top: 72%;
+    animation: cloudDrift 75s linear infinite;
+    animation-delay: -15s;
+  }
+  .cloud-4::before {
+    width: 40px; height: 40px;
+    top: -18px; left: 12px;
+  }
+  .cloud-4::after {
+    width: 30px; height: 30px;
+    top: -12px; right: 12px;
+  }
+
+  @keyframes cloudDrift {
+    0%   { transform: translateX(-200px); }
+    100% { transform: translateX(calc(100vw + 200px)); }
+  }
+
+  /* --- Звёзды (ночь) --- */
+  .star {
+    position: absolute;
+    border-radius: 50%;
+    background: white;
+    opacity: 0;
+    transition: opacity 1.2s ease;
+    will-change: opacity, transform;
+  }
+
+  [data-theme="dark"] .star {
+    opacity: 1;
+    animation: starTwinkle var(--dur) ease-in-out infinite;
+    animation-delay: var(--delay);
+  }
+
+  @keyframes starTwinkle {
+    0%, 100% {
+      opacity: 0.3;
+      transform: scale(0.8);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1.2);
+    }
+  }
+
+  /* --- Северное сияние (ночь) --- */
+  .aurora {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 60%;
+    opacity: 0;
+    transition: opacity 1.5s ease;
+    pointer-events: none;
+    mix-blend-mode: screen;
+  }
+
+  [data-theme="dark"] .aurora {
+    opacity: 1;
+  }
+
+  .aurora-layer {
+    position: absolute;
+    width: 200%;
+    height: 100%;
+    opacity: 0.4;
+    filter: blur(40px);
+  }
+
+  .aurora-1 {
+    background: linear-gradient(90deg,
+      transparent 0%,
+      rgba(100, 255, 150, 0.3) 20%,
+      rgba(150, 255, 200, 0.5) 40%,
+      rgba(100, 200, 255, 0.3) 60%,
+      transparent 100%);
+    animation: auroraWave1 15s ease-in-out infinite;
+  }
+
+  .aurora-2 {
+    background: linear-gradient(90deg,
+      transparent 0%,
+      rgba(200, 100, 255, 0.25) 30%,
+      rgba(255, 150, 200, 0.4) 50%,
+      rgba(150, 100, 255, 0.25) 70%,
+      transparent 100%);
+    animation: auroraWave2 20s ease-in-out infinite;
+    animation-delay: -5s;
+  }
+
+  .aurora-3 {
+    background: linear-gradient(90deg,
+      transparent 0%,
+      rgba(100, 200, 255, 0.2) 25%,
+      rgba(150, 255, 255, 0.35) 45%,
+      rgba(100, 255, 200, 0.2) 65%,
+      transparent 100%);
+    animation: auroraWave3 25s ease-in-out infinite;
+    animation-delay: -10s;
+  }
+
+  @keyframes auroraWave1 {
+    0%, 100% {
+      transform: translateX(-50%) translateY(0) skewY(-2deg);
+      opacity: 0.3;
+    }
+    50% {
+      transform: translateX(0%) translateY(-20px) skewY(2deg);
+      opacity: 0.6;
+    }
+  }
+
+  @keyframes auroraWave2 {
+    0%, 100% {
+      transform: translateX(-30%) translateY(-10px) skewY(3deg);
+      opacity: 0.25;
+    }
+    50% {
+      transform: translateX(-70%) translateY(10px) skewY(-3deg);
+      opacity: 0.5;
+    }
+  }
+
+  @keyframes auroraWave3 {
+    0%, 100% {
+      transform: translateX(-60%) translateY(5px) skewY(-1deg);
+      opacity: 0.2;
+    }
+    50% {
+      transform: translateX(-20%) translateY(-15px) skewY(1deg);
+      opacity: 0.45;
+    }
+  }
+
+  /* Падающие звёзды */
+  .shooting-star {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    background: white;
+    border-radius: 50%;
+    opacity: 0;
+    box-shadow: 0 0 6px 2px white;
+  }
+
+  [data-theme="dark"] .shooting-star {
+    animation: shootingStar 8s linear infinite;
+  }
+
+  .shooting-star::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 80px;
+    height: 1px;
+    background: linear-gradient(90deg, white, transparent);
+    transform-origin: left center;
+    transform: rotate(45deg) translateX(-100%);
+  }
+
+  .shooting-star-1 {
+    top: 15%; left: 20%;
+    animation-delay: 2s;
+  }
+  .shooting-star-2 {
+    top: 35%; left: 60%;
+    animation-delay: 12s;
+  }
+
+  @keyframes shootingStar {
+    0% {
+      opacity: 0;
+      transform: translate(0, 0);
+    }
+    2% {
+      opacity: 1;
+    }
+    8% {
+      opacity: 1;
+      transform: translate(200px, 200px);
+    }
+    10%, 100% {
+      opacity: 0;
+      transform: translate(250px, 250px);
+    }
+  }
+
+  /* ============================================
+     ОСНОВНОЙ КОНТЕНТ
+     ============================================ */
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 24px 20px 60px;
+    position: relative;
+    z-index: 1;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 40px;
+    height: 40px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 20px;
+    box-shadow: var(--shadow-md);
+    transition: transform var(--transition);
+  }
+
+  .logo-icon:hover { transform: rotate(-8deg) scale(1.05); }
+
+  .logo h1 {
+    font-size: 22px;
+    font-weight: normal;
+    letter-spacing: 0.3px;
+  }
+
+  .logo-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: -2px;
+  }
+
+  .theme-toggle {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    color: var(--text);
+    transition: all var(--transition);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .theme-toggle:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--accent);
+  }
+
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface);
+    padding: 6px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    margin-bottom: 20px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .tab {
+    flex: 1;
+    padding: 12px 16px;
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-family: Georgia, serif;
+    font-size: 15px;
+    color: var(--text-muted);
+    transition: all var(--transition);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .tab:hover { color: var(--text); background: var(--surface-2); }
+
+  .tab.active {
+    background: var(--accent);
+    color: white;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .mode-switch {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    padding: 12px 16px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    margin-bottom: 16px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .mode-switch-label {
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+
+  .switch {
+    position: relative;
+    display: inline-block;
+    width: 52px;
+    height: 28px;
+  }
+
+  .switch input { opacity: 0; width: 0; height: 0; }
+
+  .slider {
+    position: absolute;
+    cursor: pointer;
+    inset: 0;
+    background: var(--border);
+    border-radius: 28px;
+    transition: var(--transition);
+  }
+
+  .slider::before {
+    content: "";
+    position: absolute;
+    height: 22px;
+    width: 22px;
+    left: 3px;
+    bottom: 3px;
+    background: white;
+    border-radius: 50%;
+    transition: var(--transition);
+    box-shadow: var(--shadow-sm);
+  }
+
+  input:checked + .slider { background: var(--accent); }
+  input:checked + .slider::before { transform: translateX(24px); }
+
+  .drop-zone {
+    background: var(--surface);
+    border: 2px dashed var(--border-strong);
+    border-radius: var(--radius);
+    padding: 40px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all var(--transition);
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .drop-zone::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--accent-soft);
+    opacity: 0;
+    transition: opacity var(--transition);
+  }
+
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+  }
+
+  .drop-zone:hover::before, .drop-zone.drag-over::before { opacity: 1; }
+
+  .drop-icon {
+    font-size: 48px;
+    margin-bottom: 12px;
+    display: inline-block;
+    transition: transform var(--transition);
+    position: relative;
+    z-index: 1;
+  }
+
+  .drop-zone:hover .drop-icon,
+  .drop-zone.drag-over .drop-icon {
+    transform: translateY(-4px) scale(1.1);
+  }
+
+  .drop-title {
+    font-size: 18px;
+    margin-bottom: 6px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .drop-subtitle {
+    font-size: 14px;
+    color: var(--text-muted);
+    position: relative;
+    z-index: 1;
+  }
+
+  .drop-btn {
+    display: inline-block;
+    margin-top: 16px;
+    padding: 10px 24px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: Georgia, serif;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all var(--transition);
+    position: relative;
+    z-index: 1;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .drop-btn:hover {
+    background: var(--accent-hover);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-md);
+  }
+
+  .format-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .chip {
+    padding: 8px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all var(--transition);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .chip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    transform: translateY(-1px);
+  }
+
+  .chip.active {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+  }
+
+  .file-info {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 16px;
+    display: none;
+    animation: slideDown 0.3s ease;
+  }
+
+  .file-info.visible { display: block; }
+
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .file-info-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .file-info-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 15px;
+    word-break: break-all;
+  }
+
+  .file-icon {
+    font-size: 22px;
+  }
+
+  .file-info-close {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 18px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    transition: all var(--transition);
+  }
+
+  .file-info-close:hover {
+    background: var(--surface-2);
+    color: var(--danger);
+  }
+
+  .file-info-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .stat-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    color: var(--text);
+    word-break: break-all;
+  }
+
+  .image-preview {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    display: none;
+    animation: slideDown 0.3s ease;
+  }
+
+  .image-preview.visible { display: block; }
+
+  .image-preview-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 10px;
+  }
+
+  .image-preview-wrap {
+    display: inline-block;
+    position: relative;
+    max-width: 100%;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    background: var(--surface-2);
+    box-shadow: var(--shadow-sm);
+    transition: transform var(--transition);
+  }
+
+  .image-preview-wrap:hover {
+    transform: scale(1.01);
+    box-shadow: var(--shadow-md);
+  }
+
+  .image-preview-wrap img {
+    display: block;
+    max-width: 100%;
+    max-height: 280px;
+    object-fit: contain;
+  }
+
+  .image-preview-dims {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    background: rgba(0, 0, 0, 0.65);
+    color: white;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    backdrop-filter: blur(4px);
+  }
+
+  .progress-wrap {
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 16px;
+    display: none;
+  }
+
+  .progress-wrap.visible { display: block; }
+
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-hover));
+    width: 0%;
+    transition: width 0.2s ease;
+    border-radius: 3px;
+  }
+
+  .result-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow-sm);
+    display: none;
+  }
+
+  .result-section.visible {
+    display: block;
+    animation: slideDown 0.3s ease;
+  }
+
+  .result-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .result-title {
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .result-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    padding: 9px 16px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    border-radius: var(--radius-sm);
+    font-family: Georgia, serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all var(--transition);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--accent);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+    color: white;
+    border-color: var(--accent-hover);
+  }
+
+  .result-area {
+    width: 100%;
+    min-height: 280px;
+    max-height: 480px;
+    padding: 16px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text);
+    resize: vertical;
+    word-break: break-all;
+    transition: border-color var(--transition);
+  }
+
+  .result-area:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .decode-wrap {
+    position: relative;
+    margin-bottom: 14px;
+  }
+
+  .decode-input {
+    width: 100%;
+    min-height: 200px;
+    padding: 16px;
+    padding-right: 44px;
+    background: var(--surface-2);
+    border: 2px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text);
+    resize: vertical;
+    word-break: break-all;
+    transition: border-color var(--transition), background var(--transition);
+  }
+
+  .decode-input:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .decode-input.valid {
+    border-color: var(--success);
+    background: var(--success-soft);
+  }
+
+  .decode-input.invalid {
+    border-color: var(--danger);
+    background: var(--danger-soft);
+  }
+
+  .decode-clear {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 28px;
+    height: 28px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    color: var(--text-muted);
+    transition: all var(--transition);
+  }
+
+  .decode-clear.visible { display: flex; }
+
+  .decode-clear:hover {
+    background: var(--danger);
+    color: white;
+    border-color: var(--danger);
+    transform: rotate(90deg);
+  }
+
+  .validation-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    margin-bottom: 14px;
+    font-size: 13px;
+    min-height: 42px;
+    transition: all var(--transition);
+    animation: slideDown 0.2s ease;
+  }
+
+  .validation-status.empty {
+    color: var(--text-muted);
+    font-style: italic;
+  }
+
+  .validation-status.valid {
+    border-color: var(--success);
+    background: var(--success-soft);
+    color: var(--success);
+  }
+
+  .validation-status.invalid {
+    border-color: var(--danger);
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+
+  .validation-icon {
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+
+  .validation-text {
+    flex: 1;
+    word-break: break-word;
+  }
+
+  .validation-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+
+  .decode-filename {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .decode-filename input {
+    flex: 1;
+    padding: 10px 14px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: Georgia, serif;
+    font-size: 14px;
+    color: var(--text);
+    transition: border-color var(--transition);
+  }
+
+  .decode-filename input:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .batch-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .batch-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    animation: slideDown 0.3s ease;
+    flex-wrap: wrap;
+  }
+
+  .batch-item-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+    min-width: 200px;
+  }
+
+  .batch-item-name {
+    font-size: 14px;
+    word-break: break-all;
+    flex: 1;
+  }
+
+  .batch-item-meta {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .batch-item-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .batch-item .btn {
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+
+  .batch-progress {
+    width: 100%;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+
+  .batch-progress-bar {
+    height: 100%;
+    background: var(--accent);
+    width: 0%;
+    transition: width 0.2s ease;
+  }
+
+  .history {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin-top: 20px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .history-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .history-title {
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .history-count {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--surface-2);
+    padding: 2px 8px;
+    border-radius: 10px;
+  }
+
+  .history-clear {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 12px;
+    font-family: Georgia, serif;
+    padding: 4px 8px;
+    border-radius: 4px;
+    transition: all var(--transition);
+  }
+
+  .history-clear:hover {
+    color: var(--danger);
+    background: var(--surface-2);
+  }
+
+  .history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 320px;
+    overflow-y: auto;
+  }
+
+  .history-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    background: var(--surface-2);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all var(--transition);
+    gap: 10px;
+  }
+
+  .history-item:hover {
+    background: var(--accent-soft);
+    transform: translateX(2px);
+  }
+
+  .history-item-main {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .history-item-name {
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .history-item-meta {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .history-empty {
+    text-align: center;
+    padding: 20px;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-style: italic;
+  }
+
+  .toast-container {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    pointer-events: none;
+  }
+
+  .toast {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: var(--radius-sm);
+    padding: 12px 18px;
+    box-shadow: var(--shadow-lg);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 240px;
+    max-width: 360px;
+    animation: toastIn 0.3s ease;
+    pointer-events: auto;
+    font-size: 14px;
+  }
+
+  .toast.success { border-left-color: var(--success); }
+  .toast.error { border-left-color: var(--danger); }
+  .toast.warning { border-left-color: var(--warning); }
+
+  .toast.hiding { animation: toastOut 0.3s ease forwards; }
+
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateX(30px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  @keyframes toastOut {
+    to { opacity: 0; transform: translateX(30px); }
+  }
+
+  .toast-icon { font-size: 18px; }
+
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+  @media (max-width: 640px) {
+    .container { padding: 16px 14px 40px; }
+    .logo h1 { font-size: 18px; }
+    .logo-sub { font-size: 11px; }
+    .logo-icon { width: 36px; height: 36px; font-size: 18px; }
+    .tab { padding: 10px 8px; font-size: 13px; }
+    .drop-zone { padding: 28px 16px; }
+    .drop-icon { font-size: 36px; }
+    .drop-title { font-size: 16px; }
+    .result-area { min-height: 220px; font-size: 12px; }
+    .decode-input { min-height: 160px; font-size: 12px; }
+    .batch-item { flex-direction: column; align-items: stretch; }
+    .batch-item-actions { justify-content: flex-end; }
+    .toast-container { top: 10px; right: 10px; left: 10px; }
+    .toast { min-width: 0; max-width: 100%; }
+    .image-preview-wrap img { max-height: 200px; }
+    .validation-status { flex-wrap: wrap; }
+    .validation-meta { width: 100%; margin-left: 0; margin-top: 4px; }
+    .sun { width: 120px; height: 120px; }
+    .moon { width: 80px; height: 80px; }
+    .aurora { height: 50%; }
+  }
+</style>
+</head>
+<body>
+
+<div class="sky-bg" id="skyBg">
+  <div class="sun"></div>
+  <div class="moon"></div>
+  <div class="cloud cloud-1"></div>
+  <div class="cloud cloud-2"></div>
+  <div class="cloud cloud-3"></div>
+  <div class="cloud cloud-4"></div>
+  <div class="aurora">
+    <div class="aurora-layer aurora-1"></div>
+    <div class="aurora-layer aurora-2"></div>
+    <div class="aurora-layer aurora-3"></div>
+  </div>
+  <div class="shooting-star shooting-star-1"></div>
+  <div class="shooting-star shooting-star-2"></div>
+</div>
+
+<div class="container">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">⚡</div>
+      <div>
+        <h1>Base64 Конвертер</h1>
+        <div class="logo-sub">Файлы ↔ Base64</div>
+      </div>
+    </div>
+    <button class="theme-toggle" id="themeToggle" title="Сменить тему">🌙</button>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="encode">📤 Файл → Base64</button>
+    <button class="tab" data-tab="decode">📥 Base64 → Файл</button>
+  </div>
+
+  <div id="encodeTab">
+    <div class="mode-switch">
+      <span class="mode-switch-label" id="modeLabel">Режим: один файл</span>
+      <label class="switch">
+        <input type="checkbox" id="batchMode">
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="format-chips" id="formatChips">
+      <div class="chip active" data-ext="">Все</div>
+      <div class="chip" data-ext=".xlsx,.xls">XLSX</div>
+      <div class="chip" data-ext=".docx,.doc">DOCX</div>
+      <div class="chip" data-ext=".pdf">PDF</div>
+      <div class="chip" data-ext=".png,.jpg,.jpeg">Картинки</div>
+      <div class="chip" data-ext=".zip,.rar,.7z">Архивы</div>
+      <div class="chip" data-ext="*">Другое</div>
+    </div>
+
+    <div class="drop-zone" id="dropZone">
+      <div class="drop-icon">📁</div>
+      <div class="drop-title">Перетащите файл сюда</div>
+      <div class="drop-subtitle">или нажмите для выбора</div>
+      <button class="drop-btn" type="button">Выбрать файл</button>
+      <input type="file" id="fileInput" style="display:none">
+    </div>
+
+    <div class="file-info" id="fileInfo">
+      <div class="file-info-header">
+        <div class="file-info-title">
+          <span class="file-icon" id="fileIcon">📄</span>
+          <span id="fileName">—</span>
+        </div>
+        <button class="file-info-close" id="fileInfoClose" title="Убрать">✕</button>
+      </div>
+      <div class="file-info-stats">
+        <div class="stat">
+          <span class="stat-label">Размер файла</span>
+          <span class="stat-value" id="fileSize">—</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Тип</span>
+          <span class="stat-value" id="fileType">—</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Base64 размер</span>
+          <span class="stat-value" id="b64Size">—</span>
+        </div>
+      </div>
+      <div class="image-preview" id="imagePreview">
+        <div class="image-preview-label">🖼️ Предпросмотр</div>
+        <div class="image-preview-wrap">
+          <img id="previewImg" alt="preview">
+          <div class="image-preview-dims" id="previewDims">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+
+    <div class="result-section" id="resultSection">
+      <div class="result-header">
+        <div class="result-title">✨ Результат (Base64)</div>
+        <div class="result-actions">
+          <button class="btn btn-primary" id="copyBtn">📋 Скопировать</button>
+          <button class="btn" id="downloadTxtBtn">💾 Скачать TXT</button>
+        </div>
+      </div>
+      <textarea class="result-area mono" id="resultArea" readonly placeholder="Здесь появится Base64..."></textarea>
+    </div>
+
+    <div class="batch-list" id="batchList"></div>
+  </div>
+
+  <div id="decodeTab" style="display:none">
+    <div class="result-section visible">
+      <div class="result-header">
+        <div class="result-title">🔓 Вставьте Base64</div>
+      </div>
+      <div class="decode-wrap">
+        <textarea class="decode-input mono" id="decodeInput" placeholder="Вставьте Base64-строку сюда... (можно Ctrl+V)"></textarea>
+        <button class="decode-clear" id="decodeClear" title="Очистить">✕</button>
+      </div>
+      <div class="validation-status empty" id="validationStatus">
+        <span class="validation-icon">ℹ️</span>
+        <span class="validation-text">Вставьте Base64 для проверки</span>
+      </div>
+      <div class="decode-filename">
+        <input type="text" id="decodeFilename" placeholder="Имя файла (например: document.xlsx)" value="file.bin">
+        <button class="btn btn-primary" id="decodeBtn" disabled>💾 Скачать файл</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="history">
+    <div class="history-header">
+      <div class="history-title">
+        🕘 История
+        <span class="history-count" id="historyCount">0 / 20</span>
+      </div>
+      <button class="history-clear" id="historyClear">Очистить</button>
+    </div>
+    <div class="history-list" id="historyList">
+      <div class="history-empty">Пока пусто — сконвертируйте первый файл</div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const MAX_FILE_SIZE = 15 * 1024 * 1024;
+const HISTORY_LIMIT = 20;
+const CHUNK_SIZE = 8192;
+const VALIDATE_DEBOUNCE = 300;
+const STARS_COUNT = 110;
+
+const state = {
+  currentFile: null,
+  currentBase64: '',
+  batchMode: false,
+  batchResults: [],
+  history: [],
+  acceptFilter: '',
+  decodeValid: false,
+};
+
+const $ = (id) => document.getElementById(id);
+
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + ' Б';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' КБ';
+  return (bytes / (1024 * 1024)).toFixed(2) + ' МБ';
+}
+
+function fileIconFor(name) {
+  const ext = name.split('.').pop().toLowerCase();
+  const map = {
+    xlsx: '📊', xls: '📊',
+    docx: '📝', doc: '📝',
+    pdf: '📕',
+    png: '🖼️', jpg: '🖼️', jpeg: '🖼️', gif: '🖼️', webp: '🖼️', svg: '🖼️', bmp: '🖼️',
+    zip: '🗜️', rar: '🗜️', '7z': '🗜️',
+    mp3: '🎵', wav: '🎵',
+    mp4: '🎬', mov: '🎬',
+  };
+  return map[ext] || '📄';
+}
+
+function isImageFile(file) {
+  return file.type && file.type.startsWith('image/');
+}
+
+function showToast(message, type = 'success') {
+  const icons = { success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️' };
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.innerHTML = `<span class="toast-icon">${icons[type] || ''}</span><span>${message}</span>`;
+  $('toastContainer').appendChild(toast);
+  setTimeout(() => {
+    toast.classList.add('hiding');
+    setTimeout(() => toast.remove(), 300);
+  }, 3000);
+}
+
+function debounce(fn, delay) {
+  let timer;
+  return function(...args) {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn.apply(this, args), delay);
+  };
+}
+
+function generateStars() {
+  const sky = $('skyBg');
+  const colors = [
+    '#ffffff', '#fff8dc', '#e0f0ff',
+    '#ffe8c8', '#ffd6e0', '#d8e8ff',
+  ];
+
+  for (let i = 0; i < STARS_COUNT; i++) {
+    const star = document.createElement('div');
+    star.className = 'star';
+
+    const size = Math.random() * 2.5 + 1;
+    const top = Math.random() * 85;
+    const left = Math.random() * 100;
+    const dur = Math.random() * 4 + 2;
+    const delay = Math.random() * 6;
+    const color = colors[Math.floor(Math.random() * colors.length)];
+
+    star.style.cssText = `
+      width: ${size}px;
+      height: ${size}px;
+      top: ${top}%;
+      left: ${left}%;
+      background: ${color};
+      box-shadow: 0 0 ${size * 2}px ${color};
+      --dur: ${dur}s;
+      --delay: ${delay}s;
+    `;
+
+    sky.appendChild(star);
+  }
+}
+
+const themeToggle = $('themeToggle');
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  themeToggle.textContent = theme === 'dark' ? '☀️' : '🌙';
+}
+themeToggle.addEventListener('click', () => {
+  const current = document.documentElement.getAttribute('data-theme') || 'light';
+  applyTheme(current === 'dark' ? 'light' : 'dark');
+});
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    const target = tab.dataset.tab;
+    $('encodeTab').style.display = target === 'encode' ? '' : 'none';
+    $('decodeTab').style.display = target === 'decode' ? '' : 'none';
+  });
+});
+
+const batchModeSwitch = $('batchMode');
+batchModeSwitch.addEventListener('change', () => {
+  state.batchMode = batchModeSwitch.checked;
+  $('modeLabel').textContent = state.batchMode ? 'Режим: несколько файлов' : 'Режим: один файл';
+  $('fileInput').multiple = state.batchMode;
+  if (!state.batchMode) {
+    $('batchList').innerHTML = '';
+    state.batchResults = [];
+  }
+});
+
+document.querySelectorAll('#formatChips .chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('#formatChips .chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    const ext = chip.dataset.ext;
+    state.acceptFilter = ext === '*' ? '' : ext;
+    $('fileInput').accept = state.acceptFilter;
+  });
+});
+
+const dropZone = $('dropZone');
+const fileInput = $('fileInput');
+
+dropZone.addEventListener('click', (e) => {
+  if (e.target.tagName !== 'BUTTON') fileInput.click();
+});
+dropZone.querySelector('.drop-btn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  fileInput.click();
+});
+
+['dragenter', 'dragover'].forEach(ev => {
+  dropZone.addEventListener(ev, (e) => {
+    e.preventDefault();
+    dropZone.classList.add('drag-over');
+  });
+});
+['dragleave', 'drop'].forEach(ev => {
+  dropZone.addEventListener(ev, (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+  });
+});
+dropZone.addEventListener('drop', (e) => {
+  const files = Array.from(e.dataTransfer.files);
+  handleFiles(files);
+});
+
+fileInput.addEventListener('change', (e) => {
+  const files = Array.from(e.target.files);
+  handleFiles(files);
+  fileInput.value = '';
+});
+
+async function handleFiles(files) {
+  if (!files.length) return;
+
+  const oversized = files.filter(f => f.size > MAX_FILE_SIZE);
+  if (oversized.length) {
+    showToast(`Файл(ы) превышают лимит ${formatSize(MAX_FILE_SIZE)}: ${oversized.map(f=>f.name).join(', ')}`, 'error');
+    files = files.filter(f => f.size <= MAX_FILE_SIZE);
+    if (!files.length) return;
+  }
+
+  if (state.batchMode) {
+    await handleBatch(files);
+  } else {
+    await handleSingle(files[0]);
+  }
+}
+
+async function handleSingle(file) {
+  state.currentFile = file;
+  showFileInfo(file);
+  showImagePreview(file);
+  showProgress(true);
+  setProgress(0);
+
+  try {
+    const base64 = await fileToBase64(file, (p) => setProgress(p));
+    state.currentBase64 = base64;
+    $('resultArea').value = base64;
+    $('b64Size').textContent = formatSize(base64.length);
+    $('resultSection').classList.add('visible');
+    setProgress(100);
+    setTimeout(() => showProgress(false), 400);
+    addToHistory(file.name, file.size, base64.length);
+    showToast(`Файл «${file.name}» сконвертирован`, 'success');
+  } catch (err) {
+    console.error(err);
+    showToast('Ошибка при конвертации: ' + err.message, 'error');
+    showProgress(false);
+  }
+}
+
+async function handleBatch(files) {
+  $('batchList').innerHTML = '';
+  state.batchResults = [];
+
+  for (const file of files) {
+    const item = createBatchItem(file);
+    $('batchList').appendChild(item.el);
+
+    try {
+      const base64 = await fileToBase64(file, (p) => {
+        item.bar.style.width = p + '%';
+      });
+      item.bar.style.width = '100%';
+      state.batchResults.push({ file, base64 });
+      item.name.textContent = file.name;
+      item.meta.textContent = `${formatSize(file.size)} → ${formatSize(base64.length)}`;
+      item.copyBtn.disabled = false;
+      item.dlBtn.disabled = false;
+      addToHistory(file.name, file.size, base64.length);
+    } catch (err) {
+      item.name.textContent = file.name + ' (ошибка)';
+      item.meta.textContent = err.message;
+      showToast(`Ошибка: ${file.name}`, 'error');
+    }
+  }
+  showToast(`Обработано файлов: ${files.length}`, 'success');
+}
+
+function createBatchItem(file) {
+  const el = document.createElement('div');
+  el.className = 'batch-item';
+  el.innerHTML = `
+    <div class="batch-item-info">
+      <span class="file-icon">${fileIconFor(file.name)}</span>
+      <div style="flex:1;min-width:0">
+        <div class="batch-item-name">Загрузка: ${file.name}</div>
+        <div class="batch-item-meta">—</div>
+        <div class="batch-progress"><div class="batch-progress-bar"></div></div>
+      </div>
+    </div>
+    <div class="batch-item-actions">
+      <button class="btn" disabled>📋 Копировать</button>
+      <button class="btn" disabled>💾 TXT</button>
+    </div>
+  `;
+  const name = el.querySelector('.batch-item-name');
+  const meta = el.querySelector('.batch-item-meta');
+  const bar = el.querySelector('.batch-progress-bar');
+  const [copyBtn, dlBtn] = el.querySelectorAll('.btn');
+
+  copyBtn.addEventListener('click', () => {
+    const r = state.batchResults.find(r => r.file.name === file.name);
+    if (r) copyToClipboard(r.base64, 'Base64 скопирован');
+  });
+  dlBtn.addEventListener('click', () => {
+    const r = state.batchResults.find(r => r.file.name === file.name);
+    if (r) downloadTxt(r.base64, file.name + '.txt');
+  });
+
+  return { el, name, meta, bar, copyBtn, dlBtn };
+}
+
+function fileToBase64(file, onProgress) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onprogress = (e) => {
+      if (e.lengthComputable && onProgress) {
+        onProgress(Math.round((e.loaded / e.total) * 100));
+      }
+    };
+    reader.onload = () => {
+      try {
+        const bytes = new Uint8Array(reader.result);
+        let binary = '';
+        const len = bytes.length;
+        for (let i = 0; i < len; i += CHUNK_SIZE) {
+          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK_SIZE));
+        }
+        resolve(btoa(binary));
+      } catch (err) {
+        reject(err);
+      }
+    };
+    reader.onerror = () => reject(reader.error);
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+function showFileInfo(file) {
+  $('fileIcon').textContent = fileIconFor(file.name);
+  $('fileName').textContent = file.name;
+  $('fileSize').textContent = formatSize(file.size);
+  $('fileType').textContent = file.type || 'неизвестен';
+  $('b64Size').textContent = '…';
+  $('fileInfo').classList.add('visible');
+}
+
+function showImagePreview(file) {
+  const preview = $('imagePreview');
+  if (!isImageFile(file)) {
+    preview.classList.remove('visible');
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = $('previewImg');
+    img.src = e.target.result;
+    img.onload = () => {
+      $('previewDims').textContent = `${img.naturalWidth} × ${img.naturalHeight}`;
+    };
+    preview.classList.add('visible');
+  };
+  reader.onerror = () => {
+    preview.classList.remove('visible');
+  };
+  reader.readAsDataURL(file);
+}
+
+$('fileInfoClose').addEventListener('click', () => {
+  $('fileInfo').classList.remove('visible');
+  $('resultSection').classList.remove('visible');
+  $('imagePreview').classList.remove('visible');
+  state.currentFile = null;
+  state.currentBase64 = '';
+});
+
+function showProgress(show) {
+  $('progressWrap').classList.toggle('visible', show);
+  if (!show) $('progressBar').style.width = '0%';
+}
+function setProgress(p) {
+  $('progressBar').style.width = Math.min(100, Math.max(0, p)) + '%';
+}
+
+$('copyBtn').addEventListener('click', () => {
+  if (!state.currentBase64) return;
+  copyToClipboard(state.currentBase64, 'Base64 скопирован в буфер');
+});
+
+$('downloadTxtBtn').addEventListener('click', () => {
+  if (!state.currentBase64 || !state.currentFile) return;
+  downloadTxt(state.currentBase64, state.currentFile.name + '.txt');
+});
+
+function copyToClipboard(text, msg) {
+  navigator.clipboard.writeText(text).then(
+    () => showToast(msg || 'Скопировано', 'success'),
+    () => showToast('Не удалось скопировать', 'error')
+  );
+}
+
+function downloadTxt(content, filename) {
+  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(`Скачано: ${filename}`, 'success');
+}
+
+function validateBase64(str) {
+  if (!str || !str.trim()) {
+    return { valid: false, empty: true };
+  }
+
+  const cleaned = str.replace(/^data:[^;]+;base64,/, '').replace(/\s+/g, '');
+
+  if (cleaned.length === 0) {
+    return { valid: false, empty: true };
+  }
+
+  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(cleaned)) {
+    return { valid: false, reason: 'Содержит недопустимые символы' };
+  }
+
+  if (cleaned.length % 4 !== 0) {
+    return { valid: false, reason: `Длина не кратна 4 (остаток ${cleaned.length % 4})` };
+  }
+
+  if (cleaned.length < 4) {
+    return { valid: false, reason: 'Слишком короткая строка' };
+  }
+
+  try {
+    const decoded = atob(cleaned);
+    return {
+      valid: true,
+      decodedSize: decoded.length,
+      rawLength: cleaned.length,
+    };
+  } catch (e) {
+    return { valid: false, reason: 'Ошибка декодирования' };
+  }
+}
+
+function updateValidationStatus() {
+  const input = $('decodeInput');
+  const status = $('validationStatus');
+  const decodeBtn = $('decodeBtn');
+  const clearBtn = $('decodeClear');
+  const value = input.value;
+
+  clearBtn.classList.toggle('visible', value.length > 0);
+  input.classList.remove('valid', 'invalid');
+
+  const result = validateBase64(value);
+
+  if (result.empty) {
+    status.className = 'validation-status empty';
+    status.innerHTML = `
+      <span class="validation-icon">ℹ️</span>
+      <span class="validation-text">Вставьте Base64 для проверки</span>
+    `;
+    decodeBtn.disabled = true;
+    state.decodeValid = false;
+    return;
+  }
+
+  if (result.valid) {
+    input.classList.add('valid');
+    status.className = 'validation-status valid';
+    status.innerHTML = `
+      <span class="validation-icon">✅</span>
+      <span class="validation-text">Корректный Base64 — можно скачивать файл</span>
+      <span class="validation-meta">${formatSize(result.rawLength)} → ${formatSize(result.decodedSize)}</span>
+    `;
+    decodeBtn.disabled = false;
+    state.decodeValid = true;
+  } else {
+    input.classList.add('invalid');
+    status.className = 'validation-status invalid';
+    status.innerHTML = `
+      <span class="validation-icon">❌</span>
+      <span class="validation-text">Битая строка: ${result.reason}</span>
+    `;
+    decodeBtn.disabled = true;
+    state.decodeValid = false;
+  }
+}
+
+const debouncedValidate = debounce(updateValidationStatus, VALIDATE_DEBOUNCE);
+
+$('decodeInput').addEventListener('input', debouncedValidate);
+$('decodeInput').addEventListener('paste', () => {
+  setTimeout(updateValidationStatus, 10);
+});
+
+$('decodeClear').addEventListener('click', () => {
+  $('decodeInput').value = '';
+  updateValidationStatus();
+  $('decodeInput').focus();
+});
+
+$('decodeBtn').addEventListener('click', () => {
+  const b64 = $('decodeInput').value.trim();
+  if (!b64) {
+    showToast('Вставьте Base64-строку', 'warning');
+    return;
+  }
+  if (!state.decodeValid) {
+    showToast('Строка невалидна — исправьте перед скачиванием', 'error');
+    return;
+  }
+  let filename = $('decodeFilename').value.trim() || 'file.bin';
+
+  try {
+    const cleaned = b64.replace(/^data:[^;]+;base64,/, '').replace(/\s+/g, '');
+    const binary = atob(cleaned);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    const blob = new Blob([bytes]);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(`Файл «${filename}» сохранён (${formatSize(bytes.length)})`, 'success');
+  } catch (err) {
+    console.error(err);
+    showToast('Неверный Base64: ' + err.message, 'error');
+  }
+});
+
+document.addEventListener('paste', (e) => {
+  const tag = document.activeElement.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+  const text = (e.clipboardData || window.clipboardData).getData('text');
+  if (!text) return;
+  if (/^[A-Za-z0-9+/\n\r=]+$/.test(text) && text.length > 20) {
+    document.querySelector('.tab[data-tab="decode"]').click();
+    $('decodeInput').value = text;
+    updateValidationStatus();
+    showToast('Base64 вставлен — можно скачивать файл', 'info');
+    e.preventDefault();
+  }
+});
+
+function addToHistory(name, origSize, b64Size) {
+  state.history.unshift({
+    name,
+    origSize,
+    b64Size,
+    date: new Date(),
+  });
+  if (state.history.length > HISTORY_LIMIT) state.history.pop();
+  renderHistory();
+}
+
+function renderHistory() {
+  const list = $('historyList');
+  $('historyCount').textContent = `${state.history.length} / ${HISTORY_LIMIT}`;
+  if (!state.history.length) {
+    list.innerHTML = '<div class="history-empty">Пока пусто — сконвертируйте первый файл</div>';
+    return;
+  }
+  list.innerHTML = '';
+  state.history.forEach((h, idx) => {
+    const item = document.createElement('div');
+    item.className = 'history-item';
+    const time = h.date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    item.innerHTML = `
+      <div class="history-item-main">
+        <div class="history-item-name">${fileIconFor(h.name)} ${h.name}</div>
+        <div class="history-item-meta">${formatSize(h.origSize)} → ${formatSize(h.b64Size)} • ${time}</div>
+      </div>
+    `;
+    item.addEventListener('click', () => {
+      showToast(`${h.name}: ${formatSize(h.origSize)} → ${formatSize(h.b64Size)}`, 'info');
+    });
+    list.appendChild(item);
+  });
+}
+
+$('historyClear').addEventListener('click', () => {
+  if (!state.history.length) return;
+  state.history = [];
+  renderHistory();
+  showToast('История очищена', 'info');
+});
+
+generateStars();
+renderHistory();
+updateValidationStatus();
+showToast('Готов к работе! Перетащите файл или выберите его', 'info');
+</script>
+
+</body>
+</html>
